@@ -1,7 +1,7 @@
 /* Article directory, used with styles.css. */
 
 /* "PUBLISHED" is ~5.6em wide: sized to fit 9 columns, or the screen on phones */
-.hero h1 { font-size: clamp(48px, 12vw, 236px); }
+.hero h1 { font-size: clamp(48px, 12vw, 196px); }
 
 .count { font: 900 clamp(56px, 6vw, 96px) / 1 var(--display); }
 
