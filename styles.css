@@ -31,17 +31,6 @@ body {
   transition: background-color .25s, color .25s;
 }
 
-/* visible 12-column grid */
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0 var(--gutter);
-  z-index: -1;
-  border-right: 1px solid var(--grid);
-  background: linear-gradient(to right, var(--grid) 1px, transparent 1px) 0 0 / calc(100% / 12) 100%;
-  pointer-events: none;
-}
-
 .mono { font-family: var(--mono); font-weight: 500; font-size: 12px; letter-spacing: .02em; }
 .muted { color: var(--muted); }
 .cols { display: grid; grid-template-columns: repeat(12, 1fr); padding: 0 var(--gutter); }
