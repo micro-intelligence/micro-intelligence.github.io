@@ -37,7 +37,7 @@ body {
 
 /* top bar */
 .topbar { height: 60px; align-items: center; border-bottom: 2px solid var(--fg); }
-.brand { grid-column: 1 / 4; font: 900 19px var(--display); color: inherit; text-decoration: none; }
+.brand { grid-column: 1 / 4; justify-self: start; font: 900 19px var(--display); color: inherit; text-decoration: none; }
 .nav { grid-column: 4 / 10; display: flex; justify-content: center; gap: clamp(24px, 4vw, 56px); }
 .nav a { color: inherit; text-decoration: none; }
 .nav a:hover, .nav a[aria-current] { color: var(--red); }
