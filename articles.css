@@ -1,5 +1,8 @@
 /* Article directory, used with styles.css. */
 
+/* "PUBLISHED" is ~5.6em wide: sized to fit 9 columns, or the screen on phones */
+.hero h1 { font-size: clamp(48px, 12vw, 236px); }
+
 .count { font: 900 clamp(56px, 6vw, 96px) / 1 var(--display); }
 
 .filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 56px var(--gutter) 0; }
@@ -22,6 +25,7 @@
 .directory li[hidden] { display: none; }
 
 @media (max-width: 820px) {
+  .hero h1 { font-size: 15.5vw; }
   .directory h2 { grid-column: 2 / 12; grid-row: 1; }
   .directory .tag { grid-column: 2 / 6; grid-row: 2; margin-top: 8px; font-size: 11px; }
   .directory time { grid-column: 6 / 12; grid-row: 2; margin-top: 8px; font-size: 11px; }
