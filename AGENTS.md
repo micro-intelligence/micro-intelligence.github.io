@@ -41,6 +41,7 @@ Always use the variables, never raw colors, so dark mode works. Text on red is `
 - `theme.js`: the light/dark toggle. Saves the choice in localStorage.
 - `index.html`: coming-soon page. `lander.html`: draft homepage for launch.
 - `articles.html`: article directory. `articles/article.html`: article template.
+- `image/`: site images, no external hosts. `favicon-32.png` (tab icon) and `apple-touch-icon.png` (180px) are plain red squares drawn with Pillow.
 
 ### Making a New Page
 
