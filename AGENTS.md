@@ -3,6 +3,7 @@
 - You may commit and push.
 - Never add yourself as a co-author.
 - Keep commits under about 200 lines. Use your best judgement.
+- Use a plain hyphen "-" instead of em dashes (U+2014) in site text, code and docs.
 
 ## Site Style: "Grid"
 
