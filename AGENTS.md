@@ -44,7 +44,7 @@ Always use the variables, never raw colors, so dark mode works. Text on red is `
 ### Making a New Page
 
 1. Copy the closest existing page. Keep the whole `<head>`, including the inline theme script before the stylesheets, which prevents a flash of the wrong theme.
-2. Keep the top bar exactly as it is: "micro-intelligence" on the left, light/dark toggle on the right. Set `aria-current` on the active nav link.
+2. Keep the top bar exactly as it is: "micro-intelligence" on the left, light/dark toggle on the right. Set `aria-current` on the active nav link. `[ INDEX ]` links to `articles.html`. Sections that don't exist yet are struck through with `<s class="off" aria-disabled="true">`; swap one for a link when its page ships, on every page.
 3. Start `<main>` with the `.meta` row (`00N / SECTION` and a short caps line), then a `.hero` with a giant `h1`. Add `.tight` for long or three-line headlines.
 4. Reuse `.card`, `.rows` and `.status` before writing new CSS. Put page-only CSS in its own file.
 5. Fix relative paths for pages in subfolders (`../styles.css`, `../theme.js`).
