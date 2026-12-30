@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="la">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Fake Latin article, written live in the browser by a 182 KiB reader-reasoner-writer trio
+       (model.js = weights, trio.js = forward pass, viz.js = every parameter drawn as a square). -->
+  <title>Lorem ipsum, machina - micro-intelligence</title>
+  <meta name="description" content="A fake Latin article written live by a tiny language model, with every weight shown as it works.">
+  <link rel="icon" type="image/png" sizes="32x32" href="../image/favicon-32.png">
+  <link rel="apple-touch-icon" href="../image/apple-touch-icon.png">
+  <script>
+    document.documentElement.dataset.theme = localStorage.getItem("theme") ||
+      (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Mono:wght@500&family=Red+Hat+Display:wght@700;900&family=Red+Hat+Text:wght@400&display=swap">
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="demo.css">
+</head>
+<body>
+  <header class="topbar cols">
+    <a class="brand" href="../index.html">micro-intelligence</a>
+    <nav class="nav mono" aria-label="Sections">
+      <a href="../articles.html">[ INDEX ]</a><s class="off" aria-disabled="true">[ WORK ]</s><s class="off" aria-disabled="true">[ LAB ]</s><s class="off" aria-disabled="true">[ CONTACT ]</s>
+    </nav>
+    <div class="mode">
+      <span class="mono muted">MODE</span>
+      <button class="toggle" role="switch" aria-checked="false" aria-label="Dark mode">
+        <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4" fill="currentColor"/>
+          <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>
+        </svg>
+        <svg class="moon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>
+        </svg>
+        <span class="knob"></span>
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <div class="meta cols mono muted">
+      <span>STATUS / GENERATED</span>
+      <span id="meta-line">FAKE LATIN - WRITTEN IN YOUR BROWSER</span>
+    </div>
+
+    <div class="split">
+    <section class="viz mono" aria-label="Model visualizer">
+      <div class="viz-bar">
+        <button class="btn" id="pause" aria-pressed="false">[ PAUSE ]</button>
+        <span class="muted">SLOWER</span>
+        <div class="speeds" id="speeds" role="group" aria-label="Slow down"></div>
+        <span class="viz-stat muted" id="stat"></span>
+      </div>
+      <div class="viz-cv"><canvas id="viz-cells"></canvas><canvas id="viz" aria-label="Every parameter of the model, one square each"></canvas></div>
+      <div class="viz-foot">
+        <span id="stage">-</span>
+        <span class="muted key" id="hover"><i style="background:var(--red)"></i>POSITIVE<i style="background:var(--fg)"></i>NEGATIVE - BRIGHT = IN USE - HOVER A SQUARE</span>
+      </div>
+    </section>
+
+    <div class="split-bar" aria-hidden="true"></div>
+
+    <article class="paper">
+      <header class="article-head">
+        <p class="kicker mono" id="kicker">[ LOREM ]</p>
+        <h1 id="title" class="pending">Scribens...</h1>
+        <p class="dek" id="dek"></p>
+      </header>
+
+      <div class="byrow">
+        <dl class="byline mono">
+          <div><dt>DATE</dt><dd><time id="date"></time></dd></div>
+          <div><dt>AUTHOR</dt><dd id="author">-</dd></div>
+          <div><dt>READING TIME</dt><dd id="reading">-</dd></div>
+          <div><dt>TAGS</dt><dd id="tags">-</dd></div>
+        </dl>
+        <button class="btn mono again" id="again">[ SCRIBE ITERUM ]</button>
+      </div>
+
+      <nav class="toc mono" aria-label="Contents"><ol id="toc"></ol></nav>
+      <div class="prose" id="prose"></div>
+    </article>
+    </div>
+  </main>
+
+  <footer class="footer mono muted">
+    <span>© 2026 micro-intelligence</span>
+    <span id="footer-line">READER 32 KIB - REASONER 128 KIB - WRITER 32 KIB</span>
+  </footer>
+
+  <script src="model.js"></script>
+  <script src="trio.js"></script>
+  <script src="viz.js"></script>
+  <script>
+  (() => {
+    const trio = new Trio(window.TRIO_MODEL);
+    const viz = new Viz(document.getElementById("viz-cells"), document.getElementById("viz"), trio);
+    const $ = (id) => document.getElementById(id);
+    const kib = Object.entries(window.TRIO_MODEL.kib || {}).map(([k, v]) => `${k.toUpperCase()} ${v.toFixed(0)} KIB`);
+    if (kib.length) $("footer-line").textContent = kib.join(" - ");
+
+    // ------------------------------------------------------------ visualizer + speed controls
+    const SPEEDS = Array.from({ length: 11 }, (_, i) => 2 ** i);       // 1x .. 1024x slower
+    // The page starts slowed down 64 times, so the visualizer can be followed; 1X is full speed.
+    // At 1X the glow is sampled: about one letter per drawn frame is recorded (read steps always are).
+    const SAMPLE_MS = 33;
+    const sampleFor = (s) => (s === 1 ? SAMPLE_MS : 0);
+    let slow = 64, paused = false, run = 0, written = 0;
+    for (const s of SPEEDS) {
+      const b = document.createElement("button");
+      b.className = "btn"; b.textContent = `${s}X`; b.setAttribute("aria-pressed", String(s === slow));
+      b.addEventListener("click", () => {
+        slow = s; source.setSample(sampleFor(s));
+        for (const o of $("speeds").children) o.setAttribute("aria-pressed", String(o === b));
+      });
+      $("speeds").appendChild(b);
+    }
+    $("pause").addEventListener("click", () => {
+      paused = !paused;
+      $("pause").textContent = paused ? "[ PLAY ]" : "[ PAUSE ]";
+      $("pause").setAttribute("aria-pressed", String(paused));
+    });
+
+    // Side by side (wide screens), the visualizer sticks in view, so its squares are sized to fit the
+    // window's height (minus the controls above and below them). Stacked (narrow), it uses its old limits.
+    const sideBySide = matchMedia("(min-width: 1001px)");
+    const fit = () => {                        // wide: the squares fill what's left of the left half's height
+      const box = $("viz").parentElement;
+      viz.layout(box.clientWidth, sideBySide.matches ? Math.max(160, box.clientHeight - 2) : undefined);
+    };
+    fit();
+    if (document.fonts) document.fonts.ready.then(fit);   // the web font changes the controls' height; also redraws labels
+    addEventListener("resize", () => { fit(); if (fitting && full) settle(); });   // shrunk after writing: trim to fit
+    sideBySide.addEventListener("change", fit);
+    // The box can also change without a window resize (e.g. the status text wraps the control bar onto
+    // a second line), so watch the box itself. The squares never change the box's size, so no loop.
+    if (window.ResizeObserver) {
+      let pending = false, last = "";
+      new ResizeObserver(() => {
+        const b = $("viz").parentElement, key = `${b.clientWidth}x${b.clientHeight}`;
+        if (pending || key === last) return;
+        pending = true;
+        requestAnimationFrame(() => { pending = false; last = key; fit(); });
+      }).observe($("viz").parentElement);
+    }
+    new MutationObserver(() => viz.readColors()).observe(document.documentElement, { attributeFilter: ["data-theme"] });
+    // Drawing: at most ~30 frames per second, and only when something changed. viz.draw itself
+    // repaints and uploads only the tensors whose glow changed.
+    let lastTick = performance.now(), lastDecay = lastTick;
+    (function frame(now) {
+      requestAnimationFrame(frame);
+      if (now - lastTick < 30) return;           // ~30 fps cap
+      lastTick = now;
+      if (!paused) viz.decay(now - lastDecay);
+      lastDecay = now;
+      if (viz.needsDraw()) viz.draw();           // nothing lit or changed: skip the frame
+    })(lastTick);
+    $("viz").addEventListener("mousemove", (e) => {
+      const r = $("viz").getBoundingClientRect(), h = viz.hit(e.clientX - r.left, e.clientY - r.top);
+      if (!h) return;
+      const t = h.t, C = t.shape[1], rc = t.shape.length === 2 ? `[${Math.floor(h.idx / C)}, ${h.idx % C}]` : `[${h.idx}]`;
+      $("hover").textContent = `${t.name} ${rc} = ${t.w[h.idx] >= 0 ? "+" : ""}${t.w[h.idx].toFixed(4)}`;
+    });
+    $("viz").addEventListener("mouseleave", () => {
+      $("hover").innerHTML = '<i style="background:var(--red)"></i>POSITIVE<i style="background:var(--fg)"></i>NEGATIVE - BRIGHT = IN USE - HOVER A SQUARE';
+    });
+
+    // ------------------------------------------------------------ stepping the model
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const check = (my) => { if (my !== run) throw new Error("restarted"); };
+    async function waitMs(ms, my) {           // waits ms of un-paused time
+      while (ms > 0) {
+        check(my);
+        const t = performance.now();
+        await sleep(Math.min(ms, 30));
+        if (!paused) ms -= performance.now() - t;
+      }
+    }
+    let lastYield = 0;
+    async function play(ops, computeMs, my) {  // show one step's operations, slowed down `slow` times
+      while (paused) { check(my); await sleep(40); }
+      if (slow === 1) {                        // full speed: show the step at once (unsampled letters have no ops)
+        viz.tau = 160;
+        for (const op of ops) viz.apply(op);
+        if (ops.length) $("stage").textContent = ops[ops.length - 1].label.toUpperCase();
+        if (performance.now() - lastYield > 16) { await sleep(0); lastYield = performance.now(); check(my); }
+        return;
+      }
+      if (!ops.length) { await waitMs(slow * computeMs, my); return; }   // a sampled-out letter computed just before a slow-down
+      const per = (slow * computeMs) / ops.length;
+      viz.tau = Math.min(4000, Math.max(160, per * 6));
+      for (const op of ops) {
+        viz.apply(op);
+        $("stage").textContent = op.label.toUpperCase();
+        await waitMs(per, my);
+      }
+    }
+
+    // The model runs in a Web Worker (a background thread) so it computes while this page draws and
+    // types. The worker is built from a Blob, which also works when the page is opened from disk.
+    // If workers aren't available, the same stepper runs here on the page instead.
+    function workerMain() {
+      let trio = null, stepper = null, run = -1, sampleMs = 0;
+      self.onmessage = (e) => {
+        const m = e.data;
+        if (m.type === "init") trio = new self.Trio(m.model);
+        else if (m.type === "start") { run = m.run; stepper = new self.TrioStepper(trio, m.ids, { temp: m.temp, sampleMs }); }
+        else if (m.type === "sample") { sampleMs = m.ms; if (stepper) stepper.sampleMs = m.ms; }
+        else if (m.type === "more" && m.run === run) {
+          const steps = [], buffers = [];
+          for (let i = 0; i < m.n; i++) {
+            const st = stepper.next();
+            steps.push(st);
+            for (const op of st.ops) for (const part of op.parts) buffers.push(part.act.buffer);
+          }
+          self.postMessage({ type: "steps", run, steps }, buffers);   // activity arrays are moved, not copied
+        }
+      };
+    }
+    class StepSource {
+      constructor() {
+        this.queue = []; this.waiter = null; this.pending = false; this.run = -1; this.w = null; this.sampleMs = 0;
+        try {
+          const src = `self.window = self;\n(${trioModule.toString()})(self);\n(${workerMain.toString()})();`;
+          this.w = new Worker(URL.createObjectURL(new Blob([src], { type: "text/javascript" })));
+          this.w.onmessage = (e) => {
+            if (e.data.run !== this.run) return;              // left over from an earlier article
+            this.queue.push(...e.data.steps); this.pending = false;
+            if (this.waiter) { this.waiter(); this.waiter = null; }
+          };
+          this.w.onerror = () => { this.w = null; this.fallback(); };
+          this.w.postMessage({ type: "init", model: window.TRIO_MODEL });
+        } catch (e) { this.w = null; }
+      }
+      get mode() { return this.w ? "WORKER" : "MAIN THREAD"; }
+      setSample(ms) {                              // glow sampling on (ms > 0) or off; takes effect from the next step computed
+        this.sampleMs = ms;
+        if (this.w) this.w.postMessage({ type: "sample", ms });
+        if (this.stepper) this.stepper.sampleMs = ms;
+      }
+      start(ids, run) {
+        this.run = run; this.queue = []; this.pending = false; this.ids = ids;
+        if (this.waiter) { this.waiter(); this.waiter = null; }   // wake an older article so it can stop
+        if (this.w) { this.w.postMessage({ type: "start", run, ids, temp: 0.8 }); this.request(); }
+        else this.stepper = new TrioStepper(trio, ids, { temp: 0.8, sampleMs: this.sampleMs });
+      }
+      fallback() {                                 // worker failed: carry on with a local stepper
+        if (this.ids) this.stepper = new TrioStepper(trio, this.ids, { temp: 0.8, sampleMs: this.sampleMs });   // else start() makes one
+        if (this.waiter) { this.waiter(); this.waiter = null; }
+      }
+      request() {
+        if (!this.w || this.pending) return;
+        this.pending = true;
+        this.w.postMessage({ type: "more", run: this.run, n: 16 });
+      }
+      async next(my) {
+        if (!this.w) return this.stepper.next();
+        while (!this.queue.length) {
+          this.request();
+          await new Promise((r) => (this.waiter = r));
+          check(my);
+          if (!this.w) return this.stepper.next();
+        }
+        const st = this.queue.shift();
+        if (this.queue.length < 16) this.request();   // keep up to ~32 steps ready
+        return st;
+      }
+    }
+    const source = new StepSource();
+    source.setSample(sampleFor(slow));
+
+    async function nextChar(my) {
+      for (;;) {
+        check(my);
+        const st = await source.next(my);
+        await play(st.ops, st.ms, my);
+        if (st.kind === "char") {
+          written++;
+          $("stat").textContent = `CHAR ${written.toLocaleString("en-US")} - "${st.char}" - ${viz.count.toLocaleString("en-US")} PARAMS - ${source.mode}`;
+          return st.char;
+        }
+      }
+    }
+
+    // ------------------------------------------------------------ the article, built as the model writes
+    const isL = (c) => c >= "a" && c <= "z";
+    class Sink {                              // an element that receives text live
+      constructor(el, render = (s) => s) { this.el = el; this.s = ""; this.render = render;
+        el.classList.remove("pending"); el.classList.add("caret"); el.textContent = ""; }
+      add(c) { this.s += c; this.el.textContent = this.render(this.s); }
+      set(s) { this.s = s; this.el.textContent = this.render(s); }
+      done() { this.el.classList.remove("caret"); return this.s; }
+    }
+    async function word(sink, my, cap) {      // one word, shown letter by letter
+      let c, w = "";
+      do c = await nextChar(my); while (!isL(c));
+      while (isL(c)) { sink.add(w === "" && cap ? c.toUpperCase() : c); w += c; c = await nextChar(my); }
+      return w;
+    }
+    async function words(sink, n, my, sep = " ", capAll = false) {
+      for (let k = 0; k < n; k++) { if (k) sink.add(sep); await word(sink, my, capAll || k === 0); }
+      return sink.done();
+    }
+    // Fitting the article to the window (wide screens): fits() says whether the prose still fits its
+    // box. Two columns with a fixed height overflow sideways into a third column.
+    let full = false, fitting = false;
+    const fits = () => { const p = $("prose"); return p.scrollWidth <= p.clientWidth + 1 && p.scrollHeight <= p.clientHeight + 1; };
+    function closeToFit(sink) {                  // drop words from the end until it fits, then end the sentence
+      while (sink.s && !fits()) sink.set(sink.s.replace(/\s*\S+$/, ""));
+      sink.set(sink.s.replace(/[\s,;:]+$/, ""));
+      if (sink.s && !/[.?!]$/.test(sink.s)) sink.set(sink.s + ".");
+      if (sink.s && !fits()) closeToFit(sink);   // the full stop itself didn't fit
+      full = true;
+      return sink.done();
+    }
+    function settle() {                          // final tidy-up: trim from the end until everything fits
+      const p = $("prose");
+      for (let last; (last = p.lastElementChild); ) {
+        if (last.tagName === "H2") {             // never end on a heading
+          $("toc").querySelector(`a[href="#${last.id}"]`)?.parentElement.remove(); last.remove(); continue;
+        }
+        if (fits()) break;
+        const t = last.textContent.replace(/\s*\S+$/, "").replace(/[\s,;:.?!]+$/, "");
+        if (t) last.textContent = t + "."; else last.remove();
+      }
+    }
+    async function sentences(sink, n, my, maxLen = 220) {   // n sentences of prose, tidied as they stream
+      let count = 0, len = 0, capNext = true;
+      const end = () => sink.s.slice(-1);
+      if (fitting && full) return sink.done();
+      for (;;) {
+        const c = await nextChar(my);
+        if (fitting && !isL(c) && sink.s && isL(end()) && !fits()) return closeToFit(sink);   // a word just ended
+        if (isL(c)) { sink.add(capNext ? c.toUpperCase() : c); capNext = false; len++; }
+        else if (c === " ") {
+          if (len > maxLen) { sink.set(sink.s.replace(/[\s,;:]+$/, "")); sink.add("."); count++; capNext = true; len = 0;
+                              if (count >= n) return sink.done(); }
+          if (sink.s && end() !== " ") sink.add(" ");
+        } else if (",;:.?!".includes(c)) {
+          if (end() === " ") sink.set(sink.s.slice(0, -1));
+          if (!sink.s || !isL(end())) continue;
+          sink.add(c);
+          if (".?!".includes(c)) {
+            capNext = true;
+            if (len >= 20) count++;
+            len = 0;
+            if (count >= n) return sink.done();
+          }
+        }
+      }
+    }
+
+    async function write() {
+      const my = ++run;
+      const seeds = window.TRIO_MODEL.seeds;
+      source.start(trio.enc(seeds[Math.floor(Math.random() * seeds.length)]), my); written = 0;
+      viz.clearGlow();
+      $("prose").innerHTML = ""; $("toc").innerHTML = "";
+      $("title").textContent = "Scribens..."; $("title").className = "pending";
+      for (const id of ["author", "reading", "tags"]) $(id).textContent = "-";
+      $("dek").textContent = "";
+      const now = new Date();
+      $("date").dateTime = now.toISOString().slice(0, 10);
+      $("date").textContent = now.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+      try {
+        while ((await nextChar(my)) !== " ");                // start at a word boundary
+        await words(new Sink($("kicker"), (s) => `[ ${s.toUpperCase()} ]`), 1, my);
+        await words(new Sink($("title")), 4 + Math.floor(Math.random() * 2), my);
+        await sentences(new Sink($("dek")), 1, my, 160);
+        const au = new Sink($("author"));
+        for (let k = 0; k < 2; k++) { const w = await word(au, my, true); au.set(au.s.slice(0, -w.length) + w[0].toUpperCase() + "."); }
+        au.add(" "); await word(au, my, true); au.done();
+        await words(new Sink($("tags")), 2, my, ", ", true);
+
+        // Wide screens: the article fills the right half and stops when the next word wouldn't fit
+        // (sentences() checks after every word). Narrow screens: a fixed 4 sections, scrolling.
+        full = false; fitting = sideBySide.matches;
+        let chars = 0;
+        const add = (tag, cls) => { const e = document.createElement(tag); if (cls) e.className = cls; $("prose").appendChild(e); return e; };
+        const para = async (cls, n) => {
+          const e = add("p", cls), t = await sentences(new Sink(e), n, my);
+          if (!t) e.remove();                    // nothing of it fitted
+          chars += t.length;
+        };
+        await para("lead", 2);
+        for (let s = 1; fitting ? !full && s <= 20 : s <= 4; s++) {
+          const num = String(s).padStart(2, "0"), h = add("h2"), li = document.createElement("li");
+          h.id = `sec${num}`; h.innerHTML = `<span>${num}</span><b style="font-weight:inherit"></b>`;
+          li.innerHTML = `<a href="#sec${num}"><span>${num}</span><b style="font-weight:inherit"></b></a>`;
+          $("toc").appendChild(li);
+          const head = await words(new Sink(h.querySelector("b")), 1 + Math.floor(Math.random() * 2), my);
+          li.querySelector("b").textContent = head;
+          if (fitting && !fits()) { h.remove(); li.remove(); full = true; break; }   // no room for another section
+          await para("", 2 + Math.floor(Math.random() * 2));
+          if (s === 2 && !full) { const q = add("blockquote"); if (!(await sentences(new Sink(q), 1, my, 110))) q.remove(); }
+          if (!full) await para("", 2 + Math.floor(Math.random() * 2));
+          $("meta-line").textContent = `${chars.toLocaleString("en-US")} CHARACTERS OF FAKE LATIN`;
+        }
+        if (fitting) settle();
+        chars = $("prose").textContent.length;
+        $("meta-line").textContent = `${chars.toLocaleString("en-US")} CHARACTERS OF FAKE LATIN`;
+        $("reading").textContent = `${Math.max(1, Math.round(chars / 1000))} min`;
+        $("stage").textContent = "DONE - PRESS SCRIBE ITERUM FOR ANOTHER";
+        viz.setActive(new Set());
+      } catch (e) {
+        if (e.message !== "restarted") throw e;
+      }
+    }
+
+    $("again").addEventListener("click", write);
+    write();
+  })();
+  </script>
+  <script src="../theme.js"></script>
+</body>
+</html>
