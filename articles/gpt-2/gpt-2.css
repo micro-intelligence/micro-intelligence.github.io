@@ -1,0 +1,11 @@
+/* GPT-2 article only. Figures are PNGs drawn by figures/make.py in a light and a dark version. */
+
+.plate img { display: block; width: 100%; height: auto; }
+.plate .on-dark { display: none; }
+:root[data-theme="dark"] .plate .on-light { display: none; }
+:root[data-theme="dark"] .plate .on-dark { display: block; }
+
+/* small tables of numbers: right-align the figures */
+.prose td.n, .prose th.n { padding-left: 12px; text-align: right; font-variant-numeric: tabular-nums; }
+.prose .scroll { overflow-x: auto; }
+.prose .scroll table { min-width: 560px; }
