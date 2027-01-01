@@ -19,7 +19,7 @@ def fig_stack(c):
         k.text((x + 33, y), f"{i + 1:02d}", "mono", 22, anchor="mm")
         x += 82
     k.box(1200, y - 60, 1280, y + 60, fill="bg", w=4)
-    k.text((1240, y), "LN", "mono", 22, anchor="mm")
+    k.text((1240, y), "NORM", "mono", 20, anchor="mm")
     k.arrow(1390, y, 1440, y, w=10, head=30)
     k.box(1450, y - 90, W - 1, y + 90, fill="red", line=None)
     k.text((1525, y - 20), "NEXT", "mono", 22, WHITE, "mm")
