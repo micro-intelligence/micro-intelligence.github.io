@@ -55,7 +55,7 @@
       <dl class="byline mono">
         <div><dt>DATE</dt><dd><time datetime="2027-01-01">January 1, 2027</time></dd></div>
         <div><dt>AUTHOR</dt><dd>micro-intelligence</dd></div>
-        <div><dt>READING TIME</dt><dd>11 min</dd></div>
+        <div><dt>READING TIME</dt><dd>13 min</dd></div>
         <div><dt>TAGS</dt><dd>Language models, GPT-2</dd></div>
       </dl>
 
@@ -65,6 +65,8 @@
           <ol>
             <li><a href="#black-box"><span>01</span>The black box</a></li>
             <li><a href="#opening"><span>02</span>Opening the box, step by step</a></li>
+            <li><a href="#numbers"><span>03</span>Where the numbers live</a></li>
+            <li><a href="#training"><span>04</span>How it learned</a></li>
           </ol>
         </nav>
 
@@ -278,6 +280,46 @@
             <li><strong>Repeat.</strong> The new token joins the input and the whole thing runs again.</li>
           </ol>
           <p>That is the entire model. There are no grammar rules inside, no list of facts and no part that handles cats. There are lookups, multiplications, additions and one kind of bend, repeated in a fixed order. Everything GPT-2 "knows" is in the particular values of its numbers.</p>
+
+
+          <h2 id="numbers"><span>03</span>Where the numbers live</h2>
+          <p>So where are the 124 million numbers? Add up every table and layer we just opened and you get exactly 124,439,808.</p>
+
+          <figure class="plate">
+            <img class="on-light" src="image/params-light.png" width="1600" height="520" loading="lazy" alt="One long bar split by part. The token table is red at 31.0 percent, 38,597,376 numbers. Attention is 22.8 percent, 28,348,416. The MLPs are 45.5 percent, 56,669,184. Positions and layer norms are too thin to see.">
+            <img class="on-dark" src="image/params-dark.png" width="1600" height="520" loading="lazy" alt="One long bar split by part. The token table is red at 31.0 percent, 38,597,376 numbers. Attention is 22.8 percent, 28,348,416. The MLPs are 45.5 percent, 56,669,184. Positions and layer norms are too thin to see.">
+            <figcaption class="mono">FIG. 20 - GPT-2 SMALL'S 124,439,808 NUMBERS, BY PART</figcaption>
+          </figure>
+
+          <p>Almost a third is the token table, and it does no "thinking" at all. It is a dictionary used at both ends. The MLPs hold the most. The layer normalizations, for all their importance, hold only 38,400.</p>
+          <p>GPT-2 came in four sizes built on this one design. Bigger models have more blocks and longer lists, and more heads so that every head stays 64 numbers wide. The paper's name "GPT-2" belongs to the largest. The smaller three are its scaled-down siblings.<sup><a href="#fn2" id="ref2d">2</a></sup></p>
+
+          <figure class="plate">
+            <img class="on-light" src="image/sizes-light.png" width="1600" height="900" loading="lazy" alt="Four stacks of thin bars, one bar per block. Small has 12 bars 768 wide, medium 24 bars 1,024 wide, large 36 bars 1,280 wide, and XL, in red, 48 bars 1,600 wide. Labels give heads, and the size as printed in the paper and in the code.">
+            <img class="on-dark" src="image/sizes-dark.png" width="1600" height="900" loading="lazy" alt="Four stacks of thin bars, one bar per block. Small has 12 bars 768 wide, medium 24 bars 1,024 wide, large 36 bars 1,280 wide, and XL, in red, 48 bars 1,600 wide. Labels give heads, and the size as printed in the paper and in the code.">
+            <figcaption class="mono">FIG. 21 - THE FOUR SIZES, TO SCALE: HEIGHT IS BLOCKS, WIDTH IS LIST LENGTH</figcaption>
+          </figure>
+
+          <div class="scroll">
+          <table>
+            <thead><tr><th>MODEL</th><th class="n">BLOCKS</th><th class="n">LIST LENGTH</th><th class="n">HEADS</th><th class="n">PAPER SAID</th><th class="n">ACTUAL COUNT</th></tr></thead>
+            <tbody>
+              <tr><td>Small</td><td class="n">12</td><td class="n">768</td><td class="n">12</td><td class="n">117M</td><td class="n">124,439,808</td></tr>
+              <tr><td>Medium</td><td class="n">24</td><td class="n">1,024</td><td class="n">16</td><td class="n">345M</td><td class="n">354,823,168</td></tr>
+              <tr><td>Large</td><td class="n">36</td><td class="n">1,280</td><td class="n">20</td><td class="n">762M</td><td class="n">774,030,080</td></tr>
+              <tr><td>XL</td><td class="n">48</td><td class="n">1,600</td><td class="n">25</td><td class="n">1,542M</td><td class="n">1,557,611,200</td></tr>
+            </tbody>
+          </table>
+          </div>
+
+          <p>Notice the two right-hand columns. The paper gave the smallest model as 117 million parameters (the usual name for these learned numbers), and that figure is still quoted everywhere. It is wrong. In August 2019 OpenAI's code repository added a note: "our original parameter counts were wrong due to an error (in our previous blog posts and paper)". The downloads were renamed 124M and 355M.<sup><a href="#fn7" id="ref7">7</a></sup> The counts in the last column are our own, worked out from the official settings files, and they match the released weights exactly.</p>
+          <p>OpenAI never said what the error was. Here is one guess, our own and unconfirmed: all four of the paper's numbers come out exactly if you use GPT-1's smaller token list of about 40,000 entries in place of GPT-2's 50,257.</p>
+
+          <h2 id="training"><span>04</span>How it learned</h2>
+          <p>Those numbers got their values from one exercise, repeated an enormous number of times. Show the model real text, have it guess every next token, and nudge every number slightly so the real next token would have been a little more likely. Nothing else. No one labelled the data or marked which answers were right.</p>
+          <p>The text was a new collection OpenAI called WebText. To get pages that people found worth reading without hiring anyone to judge them, they took every outbound link posted on Reddit that earned at least 3 karma, about 45 million links. They pulled the text out of those pages, dropped links made after December 2017, removed duplicates and cleaned up what was left. The result was slightly over 8 million documents, 40 GB of text.<sup><a href="#fn2" id="ref2e">2</a></sup></p>
+          <p>Two things were removed on purpose. Every Wikipedia article went, because Wikipedia appears in so many test sets that leaving it in would blur the results. Non-English pages were also filtered out, so little French was left, about 10 MB. WebText itself was never released, though 250,000 of its test documents were.<sup><a href="#fn12" id="ref12">12</a></sup></p>
+          <p>On how the training was run, the paper says almost nothing. It gives a batch of 512 sequences of 1,024 tokens, and says the learning rate was tuned by hand for each size. It does not give the hardware, the training time, the number of steps or the cost. Figures for those that circulate online do not come from OpenAI's published work. The paper does add one telling result: all four sizes were still improving when training stopped. Even the largest had not absorbed all of WebText.<sup><a href="#fn2" id="ref2f">2</a></sup></p>
 
           <section class="footnotes" aria-label="Footnotes">
             <ol>
