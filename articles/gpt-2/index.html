@@ -55,7 +55,7 @@
       <dl class="byline mono">
         <div><dt>DATE</dt><dd><time datetime="2027-01-01">January 1, 2027</time></dd></div>
         <div><dt>AUTHOR</dt><dd>micro-intelligence</dd></div>
-        <div><dt>READING TIME</dt><dd>6 min</dd></div>
+        <div><dt>READING TIME</dt><dd>11 min</dd></div>
         <div><dt>TAGS</dt><dd>Language models, GPT-2</dd></div>
       </dl>
 
@@ -162,6 +162,122 @@
 
           <p>A block does not replace what is on the belt. It reads the lists, works something out, and <em>adds</em> its result back on. Nothing written early is ever thrown away, only added to. That simple rule is a big part of why stacks this deep can be trained at all.</p>
           <p>Each block has two halves, and the next two steps open them. Before each half sits a <em>layer normalization</em>: a step that rescales a token's 768 numbers so they average zero with a standard spread, which keeps values from drifting as they pass through many layers. Where that step sits is one of the few real design changes from GPT-1. GPT-1, like the original Transformer, normalized <em>after</em> each half. GPT-2 moved it to the <em>start</em> of each half, and added one more normalization after the last block.<sup><a href="#fn2" id="ref2c">2</a></sup></p>
+
+
+          <h3 id="step-4">Step 4: Attention</h3>
+          <p>Open one block and the first half is attention. It is the only place in the whole model where tokens exchange information.</p>
+
+          <figure class="plate">
+            <img class="on-light" src="image/reveal-4-light.png" width="1600" height="840" loading="lazy" alt="The pipeline diagram with the twelve blocks now outlined. A panel below opens one block: a line with two branches. The first branch goes through norm into a red attention box and back into a plus sign. The second branch goes through norm into a black box marked with a question mark.">
+            <img class="on-dark" src="image/reveal-4-dark.png" width="1600" height="840" loading="lazy" alt="The pipeline diagram with the twelve blocks now outlined. A panel below opens one block: a line with two branches. The first branch goes through norm into a red attention box and back into a plus sign. The second branch goes through norm into a black box marked with a question mark.">
+            <figcaption class="mono">FIG. 10 - STEP 4 - ONE BLOCK OPENED: ATTENTION FIRST, THE SECOND HALF STILL HIDDEN</figcaption>
+          </figure>
+
+          <p>Here is how it works. From its 768 numbers, each token makes three shorter lists:</p>
+          <ul>
+            <li>a <strong>query</strong>: what am I looking for?</li>
+            <li>a <strong>key</strong>: what do I have to offer?</li>
+            <li>a <strong>value</strong>: what will I pass on if someone picks me?</li>
+          </ul>
+          <p>Each token compares its query with the key of every token before it. A close match earns a big weight. The weights are scaled to add up to 1, and the token collects that mix of everyone's values. One rule is fixed: a token may look at itself and at earlier tokens, never at later ones. The model learns by guessing the next token at every position, and peeking ahead would be cheating.</p>
+          <p>GPT-2 small does this 12 times side by side in every block. Each copy, called a <em>head</em>, works with 64 numbers instead of 768 (12 &times; 64 = 768), so each head can track a different kind of link between words. The heads' results are joined, mixed back to 768 numbers, and added to the belt.</p>
+
+          <figure class="plate">
+            <img class="on-light" src="image/attention-light.png" width="1600" height="1376" loading="lazy" alt="A twelve by twelve grid of squares for the sentence 'The animal didn't cross the street because it was too tired'. The upper right half is crossed out as masked. Darker squares mean more attention. The square where the row for 'it' meets the column for 'animal' is red and reads .85.">
+            <img class="on-dark" src="image/attention-dark.png" width="1600" height="1376" loading="lazy" alt="A twelve by twelve grid of squares for the sentence 'The animal didn't cross the street because it was too tired'. The upper right half is crossed out as masked. Darker squares mean more attention. The square where the row for 'it' meets the column for 'animal' is red and reads .85.">
+            <figcaption class="mono">FIG. 11 - REAL ATTENTION WEIGHTS: LAYER 5, HEAD 4 OF GPT-2 SMALL</figcaption>
+          </figure>
+
+          <p>That grid is one real head at work. Read the row for " it": 85% of its attention goes to " animal". It is tempting to say this head "knows" what "it" refers to. But look at the other rows. " didn", "'t" and " cross" also send most of their attention to " animal". This head seems to track something closer to "the main noun so far". Heads rarely do one neat job that a person would name. Remember that whenever someone says a model "figured out" a sentence.</p>
+
+          <h3 id="step-5">Step 5: The MLP</h3>
+          <p>The second half of the block is the MLP (Multi-Layer Perceptron). Attention moved information between tokens. The MLP works on each token alone.</p>
+
+          <figure class="plate">
+            <img class="on-light" src="image/reveal-5-light.png" width="1600" height="840" loading="lazy" alt="The same opened block, now with the second branch revealed in red as MLP. Its note reads 768, 3,072, 768, GELU.">
+            <img class="on-dark" src="image/reveal-5-dark.png" width="1600" height="840" loading="lazy" alt="The same opened block, now with the second branch revealed in red as MLP. Its note reads 768, 3,072, 768, GELU.">
+            <figcaption class="mono">FIG. 12 - STEP 5 - THE SECOND HALF OF THE BLOCK IS OPEN. THE BLOCK HOLDS NO MORE SECRETS</figcaption>
+          </figure>
+
+          <p>It does three things. It widens the 768 numbers to 3,072, four times as many. It bends each one with a function called GELU (Gaussian Error Linear Unit). Then it narrows them back to 768 and adds the result to the belt.</p>
+
+          <figure class="plate">
+            <img class="on-light" src="image/mlp-light.png" width="1600" height="640" loading="lazy" alt="Three bars. A short bar labelled 768, a long red bar labelled 3,072, and another short bar labelled 768, with arrows between them.">
+            <img class="on-dark" src="image/mlp-dark.png" width="1600" height="640" loading="lazy" alt="Three bars. A short bar labelled 768, a long red bar labelled 3,072, and another short bar labelled 768, with arrows between them.">
+            <figcaption class="mono">FIG. 13 - WIDEN, BEND, NARROW. THE SAME FOR EVERY TOKEN, IN EVERY BLOCK</figcaption>
+          </figure>
+
+          <p>The bend matters more than it looks. GELU passes positive numbers through, squashes large negative numbers to about zero, and is smooth in between. Without a bend like this, two layers of multiplying and adding would collapse into one, and stacking them would gain nothing. The MLP is also where most of the weight sits: about 4.7 million of each block's 7.1 million numbers, two thirds of the total.</p>
+          <p>Attention, then MLP, each adding to the belt. That is a whole block, and all twelve work the same way.</p>
+
+          <h3 id="step-6">Step 6: Back to scores</h3>
+          <p>After the twelfth block, each token's list of 768 numbers has to become an answer. What is left in the black box turns it back into something about words.</p>
+
+          <figure class="plate">
+            <img class="on-light" src="image/reveal-6-light.png" width="1600" height="840" loading="lazy" alt="The pipeline diagram with norm, unembed and softmax revealed in red after the blocks. Only a small black box marked with a question mark remains, just before decode.">
+            <img class="on-dark" src="image/reveal-6-dark.png" width="1600" height="840" loading="lazy" alt="The pipeline diagram with norm, unembed and softmax revealed in red after the blocks. Only a small black box marked with a question mark remains, just before decode.">
+            <figcaption class="mono">FIG. 14 - STEP 6 - THE LAST LIST BECOMES A SCORE FOR EVERY TOKEN, THEN ODDS</figcaption>
+          </figure>
+
+          <p>Three things happen. A final normalization tidies the list. Then the model scores every one of the 50,257 tokens by comparing the list with each row of a token table. This is the <em>same</em> table from step 2, reused in reverse, so those 38.6 million numbers do double duty.<sup><a href="#fn5" id="ref5">5</a></sup> Last, a step called <em>softmax</em> turns the scores into odds: every score becomes positive, and they are scaled to add up to 100%.</p>
+
+          <figure class="plate">
+            <img class="on-light" src="image/next-token-light.png" width="1600" height="860" loading="lazy" alt="A bar chart of the ten most likely next tokens. Floor is first at 7.6 percent, in red, followed by bed 6.5, couch 5.4, ground 5.2, edge 4.8, bench 3.2, table 3.1, sofa 2.9, other 2.0 and back 1.9 percent.">
+            <img class="on-dark" src="image/next-token-dark.png" width="1600" height="860" loading="lazy" alt="A bar chart of the ten most likely next tokens. Floor is first at 7.6 percent, in red, followed by bed 6.5, couch 5.4, ground 5.2, edge 4.8, bench 3.2, table 3.1, sofa 2.9, other 2.0 and back 1.9 percent.">
+            <figcaption class="mono">FIG. 15 - THE REAL ODDS GPT-2 SMALL GIVES AFTER "The cat sat on the"</figcaption>
+          </figure>
+
+          <p>Every position gets a guess like this, not just the last one. During training all of them are checked at once, which is why the look-back-only rule in step 4 matters so much. When we only want to continue the text, we keep the guess at the final position.</p>
+          <p>We can also cheat and run this scoring step early, straight off the belt after any block. It shows how the guess takes shape as it moves through the stack.</p>
+
+          <figure class="plate">
+            <img class="on-light" src="image/lens-light.png" width="1600" height="994" loading="lazy" alt="A table with thirteen rows, one per stage from the embedding to block 12. The top guess is the odd token 'destro' at the embedding, then 'same' for blocks 1 to 7, then floor or ground in red from block 8 on. The final row shows floor at 8 percent.">
+            <img class="on-dark" src="image/lens-dark.png" width="1600" height="994" loading="lazy" alt="A table with thirteen rows, one per stage from the embedding to block 12. The top guess is the odd token 'destro' at the embedding, then 'same' for blocks 1 to 7, then floor or ground in red from block 8 on. The final row shows floor at 8 percent.">
+            <figcaption class="mono">FIG. 16 - TOP GUESS AFTER EACH BLOCK, IF THE MODEL STOPPED THERE</figcaption>
+          </figure>
+
+          <p>For the first seven blocks the best guess is " same", as in "sat on the same ...". From block 8 on, " floor" takes over. Then the last block does something surprising: it <em>lowers</em> the confidence, from 33% to the final 7.6%, and spreads the rest across bed, couch and ground. A likely reason: training punishes a confident wrong guess far more than a cautious one, so hedging pays.</p>
+
+          <h3 id="step-7">Step 7: Pick one, repeat</h3>
+          <p>The model never picks a word. It only gives odds. The last hidden piece is the rule that turns odds into one token, and the loop that turns one token into a passage.</p>
+
+          <figure class="plate">
+            <img class="on-light" src="image/reveal-7-light.png" width="1600" height="840" loading="lazy" alt="The full pipeline diagram with sample revealed in red before decode. A red arrow loops from decode back to tokenize, labelled: the new token is added to the input, and the whole thing runs again.">
+            <img class="on-dark" src="image/reveal-7-dark.png" width="1600" height="840" loading="lazy" alt="The full pipeline diagram with sample revealed in red before decode. A red arrow loops from decode back to tokenize, labelled: the new token is added to the input, and the whole thing runs again.">
+            <figcaption class="mono">FIG. 17 - STEP 7 - PICK A TOKEN, DECODE IT, FEED IT BACK IN. NOTHING IS HIDDEN NOW</figcaption>
+          </figure>
+
+          <p>The simplest rule, called greedy decoding, always takes the top guess. Another rule rolls weighted dice. A <em>temperature</em> setting sharpens or flattens the odds first, and a <em>top-k</em> setting throws away all but the k most likely tokens. The paper's samples used top-k with k = 40. The released code also offers top-p, which keeps just enough tokens to cover a chosen share of the odds.<sup><a href="#fn13" id="ref13">13</a></sup></p>
+          <p>The picked token is decoded back to text and added to the end of the input. Then the entire model runs again to guess the token after that.</p>
+
+          <figure class="plate">
+            <img class="on-light" src="image/loop-light.png" width="1600" height="804" loading="lazy" alt="Nine rows. Each repeats the growing sentence and adds one new token in red: floor, a comma, and, the, cat, was, still, asleep, and a full stop, with each token's probability on the right.">
+            <img class="on-dark" src="image/loop-dark.png" width="1600" height="804" loading="lazy" alt="Nine rows. Each repeats the growing sentence and adds one new token in red: floor, a comma, and, the, cat, was, still, asleep, and a full stop, with each token's probability on the right.">
+            <figcaption class="mono">FIG. 18 - GREEDY DECODING ON GPT-2 SMALL: REAL OUTPUT, ONE TOKEN PER PASS</figcaption>
+          </figure>
+
+          <p>Nine passes give "The cat sat on the floor, and the cat was still asleep." It goes on like this until it writes the end-of-text token or hits the 1,024-token limit. The code saves a little work: the keys and values of earlier tokens never change, so it keeps them instead of working them out again.<sup><a href="#fn5" id="ref5b">5</a></sup></p>
+
+          <h3 id="opened">The box, opened</h3>
+          <p>Nothing is hidden any more. Here is the black box from the start, with every part named.</p>
+
+          <figure class="plate">
+            <img class="on-light" src="image/reveal-8-light.png" width="1600" height="840" loading="lazy" alt="The full pipeline: text, tokenize, embed, twelve blocks, norm, unembed, softmax, sample, decode, text, with a loop from decode back to tokenize. A panel below opens one block: norm, attention with 12 heads of 64 that look back only, add; norm, MLP from 768 to 3,072 to 768 with GELU, add.">
+            <img class="on-dark" src="image/reveal-8-dark.png" width="1600" height="840" loading="lazy" alt="The full pipeline: text, tokenize, embed, twelve blocks, norm, unembed, softmax, sample, decode, text, with a loop from decode back to tokenize. A panel below opens one block: norm, attention with 12 heads of 64 that look back only, add; norm, MLP from 768 to 3,072 to 768 with GELU, add.">
+            <figcaption class="mono">FIG. 19 - THE BOX, OPENED: THE WHOLE OF GPT-2, END TO END</figcaption>
+          </figure>
+
+          <p>Follow "The cat sat on the" through it one last time:</p>
+          <ol>
+            <li><strong>Tokenize.</strong> The text becomes five numbers: 464, 3797, 3332, 319, 262.</li>
+            <li><strong>Embed.</strong> Each number becomes its row of 768 from the token table, plus the row for its position.</li>
+            <li><strong>Twelve blocks.</strong> In each block, the tokens normalize, attend to earlier tokens with 12 heads, and add the result to the belt. Then they normalize, pass through the MLP alone, and add again.</li>
+            <li><strong>Norm and unembed.</strong> The last list is normalized and compared with all 50,257 rows of the token table.</li>
+            <li><strong>Softmax.</strong> The scores become odds. " floor" gets 7.6%.</li>
+            <li><strong>Sample and decode.</strong> One token is picked and turned back into text.</li>
+            <li><strong>Repeat.</strong> The new token joins the input and the whole thing runs again.</li>
+          </ol>
+          <p>That is the entire model. There are no grammar rules inside, no list of facts and no part that handles cats. There are lookups, multiplications, additions and one kind of bend, repeated in a fixed order. Everything GPT-2 "knows" is in the particular values of its numbers.</p>
 
           <section class="footnotes" aria-label="Footnotes">
             <ol>
