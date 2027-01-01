@@ -1,4 +1,4 @@
-"""Figures 5-8: the block stack, one block, one attention head, the MLP."""
+"""The block stack, one attention head, the MLP."""
 from PIL import Image, ImageDraw
 
 from base import W, WHITE, Canvas, font, mix, show
@@ -29,36 +29,6 @@ def fig_stack(c):
     k.text((1240, y + 114), "NORM", "mono", 18, "muted", "mm")
     k.text((200, y + 190), "THICK LINE = THE RESIDUAL STREAM: 768 NUMBERS PER TOKEN, CARRIED LEFT TO RIGHT", "mono", 20, "muted")
     k.text((200, y + 224), "EACH BLOCK READS FROM IT AND ADDS ITS RESULT BACK", "mono", 20, "muted")
-    return k
-
-
-def fig_block(c):
-    k = Canvas(600, c)
-    k.rule(0)
-    k.label((0, 48), "INSIDE ONE BLOCK")
-    y = 470
-    k.line([(0, y), (W - 40, y)], "fg", 10)
-    k.arrow(W - 60, y, W - 1, y, w=10, head=30)
-    k.text((0, y + 40), "IN: 768 PER TOKEN", "mono", 20, "muted")
-    k.text((W - 1, y + 40), "OUT: 768 PER TOKEN", "mono", 20, "muted", "ra")
-
-    def branch(x0, name, hot):
-        top = 170
-        k.line([(x0, y), (x0, top + 50)], w=4)
-        k.box(x0 - 20, top, x0 + 170, top + 100, fill="bg", w=4)
-        k.text((x0 + 75, top + 50), "NORM", "mono", 22, anchor="mm")
-        k.arrow(x0 + 170, top + 50, x0 + 230, top + 50)
-        k.box(x0 + 230, top, x0 + 530, top + 100, fill="red" if hot else "fg", line=None)
-        k.text((x0 + 380, top + 50), name, "bold", 36, WHITE if hot else "bg", "mm")
-        k.line([(x0 + 530, top + 50), (x0 + 600, top + 50)], w=4)
-        k.arrow(x0 + 600, top + 48, x0 + 600, y - 34)
-        k.d.ellipse([x0 + 570, y - 30, x0 + 630, y + 30], fill=k.c["bg"], outline=k.c["fg"], width=4)
-        k.text((x0 + 600, y - 2), "+", "black", 44, anchor="mm")
-
-    branch(80, "ATTENTION", True)
-    branch(830, "MLP", False)
-    k.text((310, 310), "TOKENS LOOK AT EARLIER TOKENS", "mono", 18, "muted")
-    k.text((1060, 310), "EACH TOKEN THINKS ALONE", "mono", 18, "muted")
     return k
 
 

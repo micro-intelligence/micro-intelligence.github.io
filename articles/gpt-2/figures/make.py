@@ -11,14 +11,14 @@ or comes from the four official hparams.json files.
 import sys
 
 from text import fig_black_box, fig_tokens, fig_bpe, fig_embedding
-from model import fig_stack, fig_block, fig_attention, fig_mlp
+from model import fig_stack, fig_attention, fig_mlp
 from output import fig_next, fig_lens, fig_loop, fig_sizes, fig_params
 from reveal import REVEAL
 from base import THEMES
 
 FIGURES = {
     "black-box": fig_black_box, "tokens": fig_tokens, "bpe": fig_bpe, "embedding": fig_embedding,
-    "stack": fig_stack, "block": fig_block, "attention": fig_attention, "mlp": fig_mlp,
+    "stack": fig_stack, "attention": fig_attention, "mlp": fig_mlp,
     "next-token": fig_next, "lens": fig_lens, "loop": fig_loop, "sizes": fig_sizes, "params": fig_params,
     **REVEAL,
 }

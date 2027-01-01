@@ -9,3 +9,10 @@
 .prose td.n, .prose th.n { padding-left: 12px; text-align: right; font-variant-numeric: tabular-nums; }
 .prose .scroll { overflow-x: auto; }
 .prose .scroll table { min-width: 560px; }
+
+/* On phones the figures would shrink their labels to a few pixels: keep them at
+   a readable width and let them scroll sideways instead. */
+@media (max-width: 820px) {
+  .plate .frame { overflow-x: auto; }
+  .plate img { min-width: 720px; }
+}
