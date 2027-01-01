@@ -55,7 +55,7 @@
       <dl class="byline mono">
         <div><dt>DATE</dt><dd><time datetime="2027-01-01">January 1, 2027</time></dd></div>
         <div><dt>AUTHOR</dt><dd>micro-intelligence</dd></div>
-        <div><dt>READING TIME</dt><dd>13 min</dd></div>
+        <div><dt>READING TIME</dt><dd>17 min</dd></div>
         <div><dt>TAGS</dt><dd>Language models, GPT-2</dd></div>
       </dl>
 
@@ -67,6 +67,9 @@
             <li><a href="#opening"><span>02</span>Opening the box, step by step</a></li>
             <li><a href="#numbers"><span>03</span>Where the numbers live</a></li>
             <li><a href="#training"><span>04</span>How it learned</a></li>
+            <li><a href="#results"><span>05</span>What it could do</a></li>
+            <li><a href="#release"><span>06</span>The release, and some myths</a></li>
+            <li><a href="#closing"><span>07</span>Back to the black box</a></li>
           </ol>
         </nav>
 
@@ -320,6 +323,64 @@
           <p>The text was a new collection OpenAI called WebText. To get pages that people found worth reading without hiring anyone to judge them, they took every outbound link posted on Reddit that earned at least 3 karma, about 45 million links. They pulled the text out of those pages, dropped links made after December 2017, removed duplicates and cleaned up what was left. The result was slightly over 8 million documents, 40 GB of text.<sup><a href="#fn2" id="ref2e">2</a></sup></p>
           <p>Two things were removed on purpose. Every Wikipedia article went, because Wikipedia appears in so many test sets that leaving it in would blur the results. Non-English pages were also filtered out, so little French was left, about 10 MB. WebText itself was never released, though 250,000 of its test documents were.<sup><a href="#fn12" id="ref12">12</a></sup></p>
           <p>On how the training was run, the paper says almost nothing. It gives a batch of 512 sequences of 1,024 tokens, and says the learning rate was tuned by hand for each size. It does not give the hardware, the training time, the number of steps or the cost. Figures for those that circulate online do not come from OpenAI's published work. The paper does add one telling result: all four sizes were still improving when training stopped. Even the largest had not absorbed all of WebText.<sup><a href="#fn2" id="ref2f">2</a></sup></p>
+
+
+          <h2 id="results"><span>05</span>What it could do</h2>
+          <p>The paper's title is "Language Models are Unsupervised Multitask Learners". Its claim: a model trained only to guess the next token picks up other tasks for free. To test it, GPT-2 took standard benchmarks with no extra training at all, a setup called <em>zero-shot</em>.</p>
+          <p>On language modelling tests it set new records on 7 of 8. The measure for most of them is <em>perplexity</em>: roughly, how many options the model is torn between at each step. Lower is better.</p>
+
+          <div class="scroll">
+          <table>
+            <thead><tr><th>TEST</th><th class="n">BEST BEFORE</th><th class="n">SMALL</th><th class="n">XL</th></tr></thead>
+            <tbody>
+              <tr><td>LAMBADA, perplexity</td><td class="n">99.8</td><td class="n">35.13</td><td class="n">8.63</td></tr>
+              <tr><td>Children's Book Test, nouns, % right</td><td class="n">85.7</td><td class="n">87.65</td><td class="n">93.30</td></tr>
+              <tr><td>WikiText-103, perplexity</td><td class="n">18.3</td><td class="n">37.50</td><td class="n">17.48</td></tr>
+              <tr><td>Penn Treebank, perplexity</td><td class="n">46.54</td><td class="n">65.85</td><td class="n">35.76</td></tr>
+              <tr><td>One Billion Word, perplexity</td><td class="n">21.8</td><td class="n">75.20</td><td class="n">42.16</td></tr>
+            </tbody>
+          </table>
+          </div>
+
+          <p>LAMBADA (LAnguage Modeling Broadened to Account for Discourse Aspects) asks for the last word of a passage, a word you can only get by following the whole passage. The one miss was One Billion Word, whose sentences are shuffled, which destroys the long-range context GPT-2 is built to use.<sup><a href="#fn2" id="ref2g">2</a></sup> Note also how much size mattered: the small model beat the old records on only some tests, and XL on all but one.</p>
+          <p>Beyond language modelling, the results were mixed, and the paper says so plainly:</p>
+          <ul>
+            <li><strong>Winograd Schema Challenge</strong>, a test of working out what a pronoun refers to: 70.70%, a new record by 7 points, on just 273 examples.</li>
+            <li><strong>CoQA (Conversational Question Answering)</strong>: 55 F1 (a score that balances precision and recall), matching or beating 3 of 4 baseline systems without their 127,000 training questions. Humans score about 89.</li>
+            <li><strong>Summarizing</strong>: prompted with "TL;DR:" after a news article, its summaries barely beat picking three random sentences.</li>
+            <li><strong>Translation</strong>: 11.5 BLEU (Bilingual Evaluation Understudy, a measure of overlap with human translations) from French to English. Weak, but surprising given how little French it had seen.</li>
+            <li><strong>Natural Questions</strong>, open trivia: 4.1% exactly right, though 63.1% right on the 1% of questions it was most sure about.</li>
+          </ul>
+          <p>To check that it was not just reciting memorized test answers, the authors compared runs of eight words in the test sets against WebText. The overlap was small, and often smaller than the test sets' overlap with their own training data.<sup><a href="#fn2" id="ref2h">2</a></sup></p>
+
+          <h2 id="release"><span>06</span>The release, and some myths</h2>
+          <p>GPT-2 is remembered less for its benchmarks than for how it was released. Fearing misuse, such as fake news written at scale, OpenAI first released only the smallest model, calling the choice "an experiment in responsible disclosure".<sup><a href="#fn1" id="ref1b">1</a></sup> The rest came out in stages over nine months.<sup><a href="#fn8" id="ref8">8</a></sup></p>
+
+          <table>
+            <thead><tr><th>DATE</th><th>WHAT WAS RELEASED</th></tr></thead>
+            <tbody>
+              <tr><td>Feb 14, 2019</td><td>Paper, code and the small model. The rest withheld.</td></tr>
+              <tr><td>May 2019</td><td>The medium model, and a dataset of model outputs for research.</td></tr>
+              <tr><td>Aug 20, 2019</td><td>The large model, with a six-month follow-up report.</td></tr>
+              <tr><td>Nov 5, 2019</td><td>The full 1.5 billion parameter model, and a detector for its text.</td></tr>
+            </tbody>
+          </table>
+
+          <p>With the full release, OpenAI reported finding "minimal evidence of misuse so far". It also reported that its detector caught about 95% of the largest model's text, and said that was not good enough to rely on alone.<sup><a href="#fn9" id="ref9">9</a></sup></p>
+          <p>A few things that are often said about GPT-2 are wrong:</p>
+          <ul>
+            <li><strong>"It was never released."</strong> All four sizes have been public since November 2019. What was never released is the training code and the full WebText.</li>
+            <li><strong>"It has 117 million parameters."</strong> The small model has 124,439,808. OpenAI corrected the count itself.</li>
+            <li><strong>"It learned from Wikipedia."</strong> Wikipedia was deliberately taken out.</li>
+            <li><strong>"It marks positions with wave patterns, like the original Transformer."</strong> No, it uses a learned table, as GPT-1 did.</li>
+            <li><strong>"The public code can train it."</strong> The released code only runs a trained model. It has no training loop.</li>
+            <li><strong>"It understands what it writes."</strong> The paper claims only that such models "begin to learn" many tasks, and calls zero-shot performance "still far from use-able". OpenAI's own model card says GPT-2 does "not distinguish fact from fiction".<sup><a href="#fn11" id="ref11">11</a></sup> Its most famous sample, a news story about unicorns found in the Andes, calls them "four-horned".</li>
+          </ul>
+          <p>Its real legacy is the design. When OpenAI built GPT-3 a year later, more than a hundred times larger, the paper said: "We use the same model and architecture as GPT-2", changing mainly the pattern of attention in some layers.<sup><a href="#fn10" id="ref10">10</a></sup> Learn the seven steps above and you have learned the skeleton that later, much larger models are built on.</p>
+
+          <h2 id="closing"><span>07</span>Back to the black box</h2>
+          <p>We started with text, a black box, and text. The box now has names for every part: a tokenizer, a lookup table, a belt carrying lists of 768 numbers, twelve blocks that let words look back at each other and then think alone, a table run in reverse to score every token, a dice roll, and a loop.</p>
+          <p>None of it is magic, and all of it fits in a few hundred lines of code. But opening the box is not the same as understanding it. We can name every step and still not say <em>why</em> these particular 124 million numbers make " floor" more likely than " moon". The head that looked at " animal" showed how slippery that question is. Reading meaning out of the numbers, a field called interpretability, is where the black box is still black.</p>
 
           <section class="footnotes" aria-label="Footnotes">
             <ol>
