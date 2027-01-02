@@ -47,8 +47,7 @@
     // weight sharing: a node that borrows another's weights adds none of its own
     for (const n of nodes) {
       const r = res[n.id], src = n.share && node[n.share];
-      if (!n.share || r.status !== "ok") continue;
-      if (!src) { n.share = null; continue; }
+      if (!src || r.status !== "ok") continue;  // a dangling reference just means no sharing
       if (src.type !== n.type || res[src.id].params !== r.params)
         Object.assign(r, { status: "error", msg: `can't share weights with ${label(src)}: sizes differ` });
       else { r.shared = true; r.params = r.active = 0; }
@@ -92,7 +91,8 @@
       inference: params * bp + kv * batch * bp,
       training: params * (2 * bp + optBytes + (bp < 4 ? 4 : 0)) + acts * batch * bp,
     };
-    const issues = nodes.filter(n => res[n.id].status !== "ok").map(n => ({ id: n.id, status: res[n.id].status, msg: res[n.id].msg }));
+    // "blocked" nodes only wait on an upstream problem, which is already listed
+    const issues = nodes.filter(n => !["ok", "blocked"].includes(res[n.id].status)).map(n => ({ id: n.id, status: res[n.id].status, msg: res[n.id].msg }));
     return { res, order, loops, params, active, acts, kv, context, memory, issues };
   }
 

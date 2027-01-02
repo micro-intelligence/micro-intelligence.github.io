@@ -33,6 +33,8 @@
     if (h % kv) throw new Error(`${h} heads not divisible by ${kv} key/value heads`);
     return { h, kv, hd };
   }
+  // byte-level vocabularies are 256 bytes plus any special tokens; others count specials in the size
+  const vocabOf = p => p.method === "byte" ? 256 + p.bos + p.eos + p.pad : p.vocab;
   const hidden = (d, p) => p.hidden || Math.round(d * p.hidden_mult);
   function ffCount(d, hd, act, bias) {
     return gated(act) ? 3 * d * hd + (bias ? 2 * hd + d : 0) : 2 * d * hd + (bias ? hd + d : 0);
@@ -49,11 +51,8 @@
         bool("bos", "Begin-of-text token", true, adv), bool("eos", "End-of-text token", true, adv),
         bool("pad", "Padding token", false, adv), bool("lower", "Lowercase input", false, adv),
         sel("norm", "Unicode normalization", ["none", "NFC", "NFKC"], "none", adv)],
-      summary: p => `${p.method.toUpperCase()} · ${p.method === "byte" ? 256 : p.vocab} · ctx ${p.context}`,
-      infer(_, p) {
-        const vocab = (p.method === "byte" ? 256 : p.vocab) + (p.method === "byte" ? p.bos + p.eos + p.pad : 0);
-        return { kind: "ids", shape: ["B", p.context], vocab };
-      } },
+      summary: p => `${p.method.toUpperCase()} · ${vocabOf(p)} · ctx ${p.context}`,
+      infer: (_, p) => ({ kind: "ids", shape: ["B", p.context], vocab: vocabOf(p) }) },
     { type: "embedding", name: "Token Embedding", cat: "input", inputs: ["ids"],
       desc: "Looks up a learned vector for each token id.",
       params: [int("d_model", "Width (d_model)", 256, { min: 1 }),
@@ -180,12 +179,12 @@
         return float(t, t.vocab);
       },
       count: ([t], p) => (p.tie ? 0 : dim(t) * t.vocab) + (p.bias ? t.vocab : 0) },
-    { type: "loss", name: "Cross-Entropy Loss", cat: "output", inputs: ["logits"],
+    { type: "loss", name: "Cross-Entropy Loss", cat: "output", inputs: ["logits"], terminal: true,
       desc: "Scores predictions against the next token. Used in training.",
       params: [num("smoothing", "Label smoothing", 0, { step: 0.05, max: 1 }), num("z_loss", "Z-loss weight", 0, adv)],
       summary: p => p.smoothing ? `smoothing ${p.smoothing}` : "next token",
       infer([t]) { want(t, "float"); if (dim(t) !== t.vocab) throw new Error("needs logits from an LM Head"); return { kind: "scalar", shape: [] }; } },
-    { type: "sampler", name: "Sampler", cat: "output", inputs: ["logits"],
+    { type: "sampler", name: "Sampler", cat: "output", inputs: ["logits"], terminal: true,
       desc: "Picks the next token from the scores. Used in inference.",
       params: [sel("strategy", "Strategy", ["top-p", "top-k", "temperature", "greedy"]),
         num("temperature", "Temperature", 0.8, { step: 0.1 }), int("top_k", "Top k", 40), num("top_p", "Top p", 0.9, { step: 0.05, max: 1 }),
